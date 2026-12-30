@@ -1,6 +1,6 @@
 # Sonic turns into Mario: running your own code in Sonic the Hedgehog (Master System)
 
-**Video: [Sonic on the Master System turns into Super Mario Bros. 3](https://youtu.be/ePN2qByx9eo)**
+**Videos: [Sonic on the Master System turns into Super Mario Bros. 3, from power-on](https://youtu.be/NxiUpGx3TeU) (the full run) and [the first version](https://youtu.be/ePN2qByx9eo), which starts in Labyrinth**
 
 Sonic the Hedgehog on the Sega Master System, played with nothing but controller presses and the pause button, ends up running a program that comes in through the controller ports. The program here lets the Super Mario Bros. 3 curtain fall over Sonic's level and then shows World 1-1 of Super Mario Bros. 3, with sound.
 
