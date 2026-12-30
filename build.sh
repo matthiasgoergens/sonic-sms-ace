@@ -32,7 +32,7 @@ sha "$out/smb3.cap" 318d3f0c7dc58bf0aa065d52b3a097d74c5c17e3e1334387c02af5967e43
 echo "== the show"
 (cd "$here/payload" && python3 -B player.py "$out/player.bin")
 "$b/show" "$sonic" "$here/run/run.txt" "$out/player.bin" "$out/smb3.cap" "$out/smb3.fb" "$out/smb3-chr.bin" "$out" $video
-sha "$out/stream.bin" b78c785940340c7489e8ab4363c7befc42de432a15542acf2fa1e41fc6767441
+sha "$out/stream.bin" b49af1a967678e1f43c4c75fe51c9d5f6dfe4cc38e62e82545b518eec4691365
 
 if [ -n "$gear" ]; then
   echo "== Gearsystem"

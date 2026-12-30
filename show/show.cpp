@@ -94,6 +94,7 @@ int main(int c, char **v) {
 
   auto build = [&] { // the player has just asked for its first byte
     Conv3 k(chr.data());
+    k.pictures(cap, N);
     static u8 rgb[PX * 3];
     static SMS t;
     t.s = take;
@@ -109,7 +110,9 @@ int main(int c, char **v) {
     for (size_t i = 0; i < N; i++) {
       k.frame(cap + i, (int)(N - 1 - i), 500);
       vector<u8> f(PX);
-      for (size_t q = 0; q < PX; q++) f[q] = smscol(fb[i * PX + q]);
+      vector<u8> nes(fb.begin() + i * PX, fb.begin() + (i + 1) * PX);
+      k.mend(cap[i], nes.data());
+      for (size_t q = 0; q < PX; q++) f[q] = smscol(nes[q]);
       I.ref.push_back(f);
     }
     auto en = pairs(k.out);

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cmath>
+#include <cstdlib>
 #include "../nes/cap.h"
 #include "colours.h"
 typedef uint8_t u8;
@@ -131,16 +132,86 @@ struct Conv3 {
       if (t[i]) return false;
     return true;
   }
+  // The NES draws a new column of the level only when it is about to come into view, and its colours come 16 pixels wide, so its right
+  // edge shows wrong tiles and colours for a few pictures. The Master System has colours for every tile, so take such a column from the
+  // first later picture in which it is further in. The graphics banks stay those of the picture itself, so animated tiles keep their pace.
+  const Cap3 *all = nullptr;
+  std::vector<int> scroll, scene;
+  void pictures(const Cap3 *c, size_t n) {
+    all = c;
+    scroll.assign(n, 0);
+    scene.assign(n, 0);
+    for (size_t i = 1; i < n; i++) {
+      int d = ((c[i].X - c[i - 1].X + 384) & 255) - 128;
+      bool cut = std::abs(d) > 16 || !c[i].on || !c[i - 1].on || c[i].mir != c[i - 1].mir;
+      scene[i] = scene[i - 1] + cut;
+      scroll[i] = scroll[i - 1] + (cut ? 0 : d);
+    }
+  }
+  const Cap3 &settled(const Cap3 &c, int X) {
+    int x = X - c.X;
+    size_t i = &c - all;
+    if (!all || x < 225) return c;
+    for (size_t j = i; j < scroll.size() && scene[j] == scene[i]; j++)
+      if (x - (scroll[j] - scroll[i]) < 225) return all[j];
+    return c;
+  }
   u32 bgkey(const Cap3 &c, int X, int R) {
+    const Cap3 &q = settled(c, X);
     X &= 511;
     R %= 60;
     int n = c.mir ? (R >= 30) : (X >> 8), r = R % 30, col = (X & 255) >> 3;
-    const u8 *m = c.nt[n];
+    const u8 *m = q.nt[n];
     int a = m[0x3C0 + (r >> 2) * 8 + (col >> 2)] >> (((r & 2) << 1) | (col & 2)) & 3;
     int t = m[r * 32 + col] + (c.bghi ? 256 : 0);
     u32 k = (u32)c.bank[t >> 6] * 64 + (t & 63);
     if (blank(k)) return 0x80000;
     return (u32)can[k] | (u32)a << 13;
+  }
+  // colour of the sprite at a place, plus 64 if it stands behind the background, or -1
+  int sprite(const Cap3 &c, int sx, int sy) {
+    for (int i = 0; i < 64; i++) {
+      const u8 *o = c.oam + i * 4;
+      int x = sx - o[3], y = sy - o[0] - 1, h = c.h16 ? 16 : 8;
+      if (x < 0 || x > 7 || y < 0 || y >= h) continue;
+      if (o[2] & 0x40) x = 7 - x;
+      if (o[2] & 0x80) y = h - 1 - y;
+      int t = c.h16 ? (o[1] & 0xFE) + ((o[1] & 1) ? 256 : 0) + (y >> 3) : o[1] + (c.sprhi ? 256 : 0);
+      const u8 *g = chr + ((u32)c.bank[t >> 6] * 64 + (t & 63)) * 16;
+      int p = (g[y & 7] >> (7 - x) & 1) | (g[(y & 7) + 8] >> (7 - x) & 1) << 1;
+      if (p) return (c.pal[16 + (o[2] & 3) * 4 + p] & 63) + ((o[2] & 0x20) ? 64 : 0);
+    }
+    return -1;
+  }
+  // the same for a recorded picture (NES colours), to have something right to compare with: only background pixels change
+  void mend(const Cap3 &c, u8 *f) {
+    if (!all || !c.on) return;
+    for (int l = (c.X + 225) >> 3; l <= (c.X + 255) >> 3; l++) {
+      const Cap3 &q = settled(c, l * 8);
+      if (&q == &c) continue;
+      for (int r = c.Y >> 3; r <= (c.Y + 191) >> 3; r++) {
+        auto pix = [&](const Cap3 &from, int x, int y) {
+          int R = r % 60, X = (l * 8) & 511, n = c.mir ? R >= 30 : X >> 8, row = R % 30, col = (X & 255) >> 3;
+          const u8 *m = from.nt[n];
+          int a = m[0x3C0 + (row >> 2) * 8 + (col >> 2)] >> (((row & 2) << 1) | (col & 2)) & 3,
+              t = m[row * 32 + col] + (c.bghi ? 256 : 0);
+          const u8 *g = chr + ((u32)c.bank[t >> 6] * 64 + (t & 63)) * 16;
+          int p = (g[y] >> (7 - x) & 1) | (g[y + 8] >> (7 - x) & 1) << 1;
+          return p ? c.pal[a * 4 + p] : c.pal[0];
+        };
+        for (int y = 0; y < 8; y++)
+          for (int x = 0; x < 8; x++) {
+            int sx = l * 8 + x - c.X, sy = r * 8 + y - c.Y;
+            if (sx < 0 || sx > 255 || sy < 0 || sy > 191) continue;
+            u8 &z = f[sy * 256 + sx];
+            // the first sprite decides, as on the NES: in front it stays, behind it shows only where the background is empty
+            int o = c.pal[0] & 63, now = pix(q, x, y), sp = sprite(c, sx, sy), was = pix(c, x, y) & 63;
+            if (sp >= 0 && sp < 64 && sp == (z & 63)) continue;
+            if (sp >= 64 && (sp & 63) == (z & 63) && (now & 63) == o) continue;
+            if ((z & 63) == was || (sp >= 64 && (sp & 63) == (z & 63))) z = now;
+          }
+      }
+    }
   }
   struct S {
     int x, y;
@@ -189,7 +260,7 @@ struct Conv3 {
       for (int x = 0; x <= 8; x += x == 0 ? 7 : 1)
         for (int q = 0; q < 16; q += q < 8 ? 7 : 8) {
           int px = o[3] + std::min(x, 7), py = y + 1 + q;
-          if (px > 255 || py > 191) continue;
+          if (px > 255 || py > 191 || (w.m && px < 8)) continue; // the hidden left column shares its tiles with the right edge
           u8 &f = fro[((c.X + px) >> 3) & 31][((c.Y + py) >> 3) % 28];
           if (!f) f = beh ? 2 : 1;
         }

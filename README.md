@@ -36,7 +36,7 @@ bash build.sh sonic.sms smb3.nes out video
 This runs the loader from power-on, records the SMB3 pictures, builds the controller stream and plays it, and writes `out/video.mp4`. Leave out `video` if you only want the checks. The stream holds the recorded pictures and sound of SMB3, so it isn't in here. The script compares yours with its SHA-256:
 
 ```
-b78c785940340c7489e8ab4363c7befc42de432a15542acf2fa1e41fc6767441  out/stream.bin
+b49af1a967678e1f43c4c75fe51c9d5f6dfe4cc38e62e82545b518eec4691365  out/stream.bin
 ```
 
 To repeat the checks in Gearsystem as well, get its source (we used commit 5df4bb34) and add its folder:
@@ -55,6 +55,8 @@ bash build.sh sonic.sms smb3.nes out gearsystem=/path/to/gearsystem
 | Whole show | 2,562 of 2,572 pictures exact | 2,562 of 2,574 pictures exact |
 
 The SMB3 pictures that aren't exact come where many tiles change at once and don't all arrive in time.
+
+On the NES, SMB3 fills in new columns of the level late, so while the level scrolls, wrong colours and leftover tiles show at the right edge. Here such a column takes the look it has a few pictures later, and the check compares with that.
 
 The processor in our core passes zexdoc and zexall (`core/zex.cpp` runs them).
 
