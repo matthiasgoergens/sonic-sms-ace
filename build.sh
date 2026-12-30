@@ -32,7 +32,7 @@ sha "$out/smb3.cap" 318d3f0c7dc58bf0aa065d52b3a097d74c5c17e3e1334387c02af5967e43
 echo "== the show"
 (cd "$here/payload" && python3 -B player.py "$out/player.bin")
 "$b/show" "$sonic" "$here/run/run.txt" "$out/player.bin" "$out/smb3.cap" "$out/smb3.fb" "$out/smb3-chr.bin" "$out" $video
-sha "$out/stream.bin" 8782d0ab30f09fb7fd75fd7e3f4f7ecc958575f4427b5cd68634a3ef4eca24cc
+sha "$out/stream.bin" b78c785940340c7489e8ab4363c7befc42de432a15542acf2fa1e41fc6767441
 
 if [ -n "$gear" ]; then
   echo "== Gearsystem"
@@ -40,7 +40,7 @@ if [ -n "$gear" ]; then
   g=$gear/src; mz=$(dirname "$(find "$gear" -name miniz.h | head -1)"); o=$out/gearsystem; mkdir -p "$o"
   { find "$g" -name '*.cpp' -o -name '*.c'; find "$gear" -name miniz.c; } | sort -u | xargs -P "$(nproc)" -I{} sh -c 'o="$1/$(basename "$2").o"; [ -f "$o" ] || case $2 in *.c) ${CC:-gcc} -O2 -w -I"$3" -I"$4" -c "$2" -o "$o";; *) '"$CXX"' -O2 -std=c++17 -w -I"$3" -I"$4" -c "$2" -o "$o";; esac' sh "$o" {} "$g" "$mz"
   for p in loops pictures; do $CXX $F -w -I"$g" -I"$mz" -o "$b/$p" "$here/crosscheck/$p.cpp" "$here/crosscheck/stub.cpp" "$o"/*.o & done; wait
-  "$b/loops" "$sonic" "$out/per-read.txt" "$out/loader-test.bin" "$out/loops-gearsystem.txt" 59736 | grep -v -i "gearsystem\|load"
+  "$b/loops" "$sonic" "$out/per-read.txt" "$out/loader-test.bin" "$out/loops-gearsystem.txt" 55 | grep -v -i "gearsystem\|load"
   if cmp "$out/loops-core.txt" "$out/loops-gearsystem.txt"; then echo "ok        all $(wc -l < "$out/loops-core.txt") game loops have the same memory in both"; else exit 1; fi
-  "$b/pictures" "$sonic" "$out/per-read.txt" "$out/stream.bin" "$out/loops2.txt" 59736 "$out/marks.bin" "$out/pictures.bin" | grep "^picture\|^HIT\|^RAM"
+  "$b/pictures" "$sonic" "$out/per-read.txt" "$out/stream.bin" "$out/loops2.txt" 55 "$out/marks.bin" "$out/pictures.bin" | grep "^picture\|^HIT\|^RAM"
 fi

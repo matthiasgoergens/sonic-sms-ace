@@ -4,7 +4,7 @@
 
 Sonic the Hedgehog on the Sega Master System, played with nothing but controller presses and the pause button, ends up running a program that comes in through the controller ports. The program here lets the Super Mario Bros. 3 curtain fall over Sonic's level and then shows World 1-1 of Super Mario Bros. 3, with sound.
 
-It works in two emulators. It has not been tried on a real console, and three things are still set by hand, see [What is still set by hand](#what-is-still-set-by-hand).
+The run starts at power-on and plays through the nine acts before Labyrinth, so nothing in the game's memory is set by hand. It takes 10 minutes and 51 seconds to the takeover. It works in two emulators and has not been tried on a real console, see [What is assumed](#what-is-assumed).
 
 There is no game data in this repository. You need your own copies of both games to rebuild the show.
 
@@ -18,7 +18,7 @@ There is no game data in this repository. You need your own copies of both games
 
 World 1-1 is a recording that is played back. You can't control Mario.
 
-No press in the run, the loader or the show needs up+down or left+right. The run uses controller 1 and pause, once to hit the window and once to go on. The loader and the show also use up and down of controller 2, because they share a port with controller 1. They change the controller for every read, many times per video frame and about 4 microseconds apart at the closest, so on a console this needs a device in the ports, not hands.
+No press in the run, the loader or the show needs up+down or left+right. The run uses controller 1 and pause, which is pressed once to hit the window and once to go on. The loader and the show also use up and down of controller 2, because they share a port with controller 1. They change the controller for every read, many times per video frame and about 4 microseconds apart at the closest, so on a console this needs a device in the ports, not hands.
 
 ## Rebuild it
 
@@ -36,7 +36,7 @@ bash build.sh sonic.sms smb3.nes out video
 This runs the loader from power-on, records the SMB3 pictures, builds the controller stream and plays it, and writes `out/video.mp4`. Leave out `video` if you only want the checks. The stream holds the recorded pictures and sound of SMB3, so it isn't in here. The script compares yours with its SHA-256:
 
 ```
-8782d0ab30f09fb7fd75fd7e3f4f7ecc958575f4427b5cd68634a3ef4eca24cc  out/stream.bin
+b78c785940340c7489e8ab4363c7befc42de432a15542acf2fa1e41fc6767441  out/stream.bin
 ```
 
 To repeat the checks in Gearsystem as well, get its source (we used commit 5df4bb34) and add its folder:
@@ -49,24 +49,36 @@ bash build.sh sonic.sms smb3.nes out gearsystem=/path/to/gearsystem
 
 | | our core (`core/`) | Gearsystem |
 | --- | --- | --- |
-| Run from power-on | takeover in frame 1764 | the memory D200 to DBFF is the same in all 1,082 game loops |
+| Run from power-on | takeover in frame 38,991 | the memory D200 to DBFF is the same in all 31,272 game loops |
 | Loader | test program runs after 789 reads | the same, after 789 reads |
-| Curtain | all pictures exact | all but the first exact |
-| Whole show | 2,562 of 2,572 pictures exact | 2,561 of 2,574 pictures exact |
+| Curtain | all pictures exact | all pictures exact |
+| Whole show | 2,562 of 2,572 pictures exact | 2,562 of 2,574 pictures exact |
 
-The SMB3 pictures that aren't exact come where many tiles change at once and don't all arrive in time. In Gearsystem the first one still shows four of Sonic's tiles that the game itself had overwritten, and the player puts them back.
+The SMB3 pictures that aren't exact come where many tiles change at once and don't all arrive in time.
 
 The processor in our core passes zexdoc and zexall (`core/zex.cpp` runs them).
 
-## What is still set by hand
+## How the run was made
 
-- **The level.** The first level to load is made Labyrinth Act 1 by writing its number to D23E. The nine acts before it aren't part of the run yet.
-- **The loop counter.** D223 gets the value EE when the level loads. It stands for how long the levels before took.
-- **The start of the picture.** The run needs the video chip and the processor to start in a certain relation. Our core starts the picture at line 0, and Gearsystem gets a head start of 59,736 cycles to match. What a console does at power-on may differ, and the window is only about 13 cycles wide.
+The nine acts were played by a search program, which isn't here. The trick itself was found first in a run that started right in Labyrinth Act 1 (`run/run-short.txt`, which still sets the level and the loop counter by hand in its first line). Its button presses work after normal play too, once four things are the same on arrival:
+
+- the random number at D2D7, which goes round in a circle of 12,573 frames,
+- the loop counter at D223,
+- D2E0, a fraction that belongs to Sonic's walking animation,
+- the moment in the video frame at which the level starts to load, to within a few cycles.
+
+Waiting in front of the capsule at the end of Jungle Act 3, the way Sonic jumps onto it, and the moments of the button presses on the score and map screens set all four.
+
+## What is assumed
+
+- **The start of the picture.** The run needs the video chip and the processor to start in a certain relation: the picture at line 0 when the first instruction runs. Gearsystem counts its lines from another point and gets a head start of 55 cycles to match.
+- **The registers at power-on.** The first frame interrupt comes before the game has set the register IY, and which way it goes depends on what is in there. Our core starts with 0. Gearsystem normally starts with FFFF, so the cross-check sets it to 0.
+
+What a console does in both cases may differ, and it may vary from one power-on to the next. The window is only about 13 cycles wide, so the last part of the run would then have to be lined up again.
 
 ## What is where
 
-- `run/`: `run.txt` is the run, one line per video frame with the controller port in hex (a pressed button is a 0) and pause. `loader-test.bin` has the 789 controller states of the loader with a small test program. `hit.txt` is the first part of the run, up to the slip. `play.cpp` plays them.
+- `run/`: `run.txt` is the run, one line per video frame with the controller port in hex (a pressed button is a 0) and pause. `run-short.txt` is the 29-second run that starts in Labyrinth. `loader-test.bin` has the 789 controller states of the loader with a small test program. `hit.txt` is the first part of the short run, up to the slip. `play.cpp` plays them.
 - `core/`: a small Master System core with exact timing for this purpose. A savestate is a plain copy.
 - `payload/`: the loader and the player.
 - `nes/`: a small NES core with the mappers MMC1 and MMC3, the inputs for World 1-1 (`movie-1-1.txt`: number of frames, buttons in hex), the program that records it, and the search that found the inputs.

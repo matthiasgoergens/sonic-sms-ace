@@ -10,7 +10,7 @@ struct Ev {
   int n, pc, k;
 };
 int main(int c, char **v) {
-  int lev = 0, off = 0;
+  int lev = -1, off = 0;
   std::vector<int> r;
   std::vector<Ev> N;
   FILE *f = fopen(v[2], "r");
@@ -64,6 +64,8 @@ int main(int c, char **v) {
       adv -= s;
     }
   }
+  p->IX->SetValue(0); // the first frame interrupt comes before the game sets IY, so its power-on value matters: 0 as in our core
+  p->IY->SetValue(0);
   u16 last = 0xffff;
   std::map<int, int> occ;
   const GS_Keys key[6] = {Key_Up, Key_Down, Key_Left, Key_Right, Key_1, Key_2};
@@ -79,9 +81,9 @@ int main(int c, char **v) {
   };
   bool ram = false;
   long rs = 0;
-  while (steps++ < 60000000ull) {
+  while (steps++ < 2000000000ull) {
     u16 pc = p->PC->GetValue();
-    if (pc == 0x1CED && !in) {
+    if (pc == 0x1CED && !in && lev >= 0) {
       m->Write(0xD23E, lev);
       m->Write(0xD223, off);
       in = true;

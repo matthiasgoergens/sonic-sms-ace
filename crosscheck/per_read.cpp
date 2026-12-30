@@ -4,8 +4,8 @@
 int main(int c, char **v) {
   auto rom = loadf(v[1]);
   FILE *f = fopen(v[2], "r");
-  int lev, off;
-  if (fscanf(f, "# level %x %x", &lev, &off) != 2) return 1;
+  int lev = -1, off = 0; // a run without the header line sets nothing by hand
+  if (fscanf(f, "# level %x %x", &lev, &off) != 2) rewind(f);
   vector<std::pair<int, int>> l;
   unsigned a, b;
   while (fscanf(f, "%x %u", &a, &b) == 2) l.push_back({(int)a, (int)b});
@@ -16,13 +16,13 @@ int main(int c, char **v) {
   bool in = false;
   int n = 0;
   std::map<int, int> occ;
-  fprintf(o, "L %02X %02X\n", lev, off);
+  if (lev >= 0) fprintf(o, "L %02X %02X\n", lev, off);
   for (size_t i = 0; i < l.size() + 4; i++) {
     e.s.pdc = i < l.size() ? l[i].first : 0xff;
     e.s.pause = i < l.size() ? l[i].second : 0;
     u32 fr = e.s.frame;
     while (e.s.frame == fr) {
-      if (e.s.pc == 0x1CED && !in) {
+      if (e.s.pc == 0x1CED && !in && lev >= 0) {
         R(e, 0xD23E) = lev;
         R(e, 0xD223) = off;
         in = true;

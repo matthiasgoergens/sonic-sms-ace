@@ -7,7 +7,7 @@ int main(int c, char **v) {
   pay.resize(1 << 20, 0xff);
   static SMS e;
   e.init(rom.data(), rom.size());
-  int lev = 9, off = 0;
+  int lev = -1, off = 0; // a run without the header line sets nothing by hand
   std::vector<std::pair<u8, u8>> l;
   {
     FILE *h = fopen(v[2], "r");
@@ -31,7 +31,7 @@ int main(int c, char **v) {
     e.s.pause = i < l.size() ? l[i].second : 0;
     u32 fr = e.s.frame;
     while (e.s.frame == fr) {
-      if (e.s.pc == 0x1CED && !in) {
+      if (e.s.pc == 0x1CED && !in && lev >= 0) {
         R(e, 0xD23E) = lev;
         R(e, 0xD223) = off;
         in = true;

@@ -51,7 +51,7 @@ int main(int c, char **v) {
   }
   const Cap3 *cap = (const Cap3 *)caps.data();
 
-  int level = 9, loops = 0;
+  int level = -1, loops = 0; // a run without the header line sets nothing by hand
   vector<std::pair<u8, u8>> in;
   {
     FILE *h = fopen(v[2], "r");
@@ -143,11 +143,11 @@ int main(int c, char **v) {
       e.s.pause = i < in.size() ? in[i].second : 0;
     }
     for (u32 fr = e.s.frame; e.s.frame == fr;) {
-      if (e.s.pc == 0x1CED && !started) {
+      if (e.s.pc == 0x1CED && !started && level >= 0) {
         R(e, 0xD23E) = level;
         R(e, 0xD223) = loops;
         started = true;
-      } // still set by hand
+      } // only for a run that starts right in Labyrinth
       if (!run && e.s.pc == 0xEDA0 && e.s.lastpc == 0x450A) {
         run = true;
         f0 = e.s.frame;
