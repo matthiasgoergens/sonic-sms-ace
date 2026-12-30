@@ -1,0 +1,4 @@
+out/
+*.sms
+*.nes
+__pycache__/

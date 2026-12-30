@@ -1,0 +1,9 @@
+BasedOnStyle: LLVM
+ColumnLimit: 130
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortFunctionsOnASingleLine: All
+PointerAlignment: Right
+SortIncludes: false
+ReflowComments: false
